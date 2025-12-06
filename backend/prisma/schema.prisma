@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String?
+  createdAt DateTime @default(now())
+  tenants   Tenant[] @relation("UserTenants")
+}
+
+model Tenant {
+  id                  Int       @id @default(autoincrement())
+  name                String
+  shopDomain          String    @unique
+  shopifyAccessToken  String
+  currency            String    @default("USD")
+  ownerId             Int
+  owner               User      @relation("UserTenants", fields: [ownerId], references: [id])
+  createdAt           DateTime  @default(now())
+  customers           Customer[]
+  products            Product[]
+  orders              Order[]
+}
+
+model Customer {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  shopifyId       String
+  email           String?
+  firstName       String?
+  lastName        String?
+  totalSpent      Float     @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  orders          Order[]
+}
+
+model Product {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  shopifyId       String
+  title           String
+  price           Float     @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  orderItems      OrderItem[]
+}
+
+model Order {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  shopifyId       String    @unique
+  customerId      Int?
+  customer        Customer? @relation(fields: [customerId], references: [id])
+  totalPrice      Float
+  currency        String
+  createdAt       DateTime
+  updatedAt       DateTime  @updatedAt
+
+  orderItems      OrderItem[]
+}
+
+model OrderItem {
+  id              Int     @id @default(autoincrement())
+  orderId         Int
+  order           Order   @relation(fields: [orderId], references: [id])
+  productId       Int?
+  product         Product? @relation(fields: [productId], references: [id])
+  quantity        Int
+  price           Float
+}
